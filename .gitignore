@@ -143,3 +143,5 @@ dmypy.json
 # Environment
 .env.local
 .env.*.local
+# Local development backups
+.backup/
