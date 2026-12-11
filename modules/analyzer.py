@@ -3,7 +3,7 @@ import sys
 import json
 import subprocess
 
-RECON_BINARY = "./bin/recon"
+from core.paths import RECON_BINARY
 
 RISK_MAP = {
     21: {"service": "FTP", "risk": "MEDIUM", "note": "Unencrypted file transfer. Check for anonymous login."},
@@ -29,7 +29,11 @@ def check_environment():
     """Checks if the compiled Go binary is present before running analysis."""
     if not os.path.exists(RECON_BINARY):
         print(f"[-] Error: Go recon binary not found at '{RECON_BINARY}'.")
-        print("    Run: 'go build -o bin/recon engine/recon.go' first.")
+        print("    Run: 'make build-go' (equivalent to 'go build -o bin/recon engine/recon.go') first.")
+        return False
+    if not os.access(RECON_BINARY, os.X_OK):
+        print(f"[-] Error: Go recon binary at '{RECON_BINARY}' is not executable.")
+        print("    Fix with: chmod +x bin/recon (or rebuild via 'make build-go').")
         return False
     return True
 
@@ -45,6 +49,13 @@ def execute_recon(target):
         )
         print("[+] Scan execution completed successfully!")
         return result.stdout
+    except FileNotFoundError:
+        print(f"[-] Error: Go recon binary not found at '{RECON_BINARY}'.")
+        print("    Run: 'make build-go' first.")
+        return None
+    except PermissionError:
+        print(f"[-] Error: Go recon binary at '{RECON_BINARY}' is not executable.")
+        return None
     except subprocess.CalledProcessError as e:
         print(f"[-] Recon execution failed with code {e.returncode}")
         print(f"[-] Error output: {e.stderr}")

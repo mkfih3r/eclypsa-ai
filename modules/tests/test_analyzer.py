@@ -2,8 +2,11 @@ import sys
 import os
 import unittest
 
-# Ensure project root is in sys.path so we can import from modules
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+# Ensure the project root (two levels up: modules/tests/ -> repo root) is in
+# sys.path so both ``modules`` and ``core`` are importable from any CWD.
+_PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
 
 from modules.analyzer import parse_recon_output, analyze_findings
 
