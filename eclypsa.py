@@ -3,11 +3,7 @@ import sys
 import subprocess
 import argparse
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-GO_ENGINE_SRC = os.path.join(BASE_DIR, "engine", "recon.go")
-BIN_DIR = os.path.join(BASE_DIR, "bin")
-RECON_BINARY = os.path.join(BIN_DIR, "recon")
-
+from core.paths import BIN_DIR, GO_ENGINE_SRC, RECON_BINARY
 from modules.analyzer import execute_recon, parse_recon_output, analyze_findings, generate_cli_report
 from modules.reporter import export_json, export_html
 

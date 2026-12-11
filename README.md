@@ -1,13 +1,13 @@
 <div align="center">
 <img src="assets/eclypsa-banner.png" alt="ECLYPSA AI Banner" width="100%">
-    
+
 <br/>
 
 # 🛡️ ECLYPSA AI
 
 **Autonomous, Privacy-First & High-Performance AI Platform for Security & Automation**
 
-[![Version](https://img.shields.io/badge/version-v0.0.1--alpha-blue.svg)](https://github.com/eclypsa-ai/eclypsa-ai/releases) [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/) [![Go](https://img.shields.io/badge/Go-1.22+-00ADD8?style=flat&logo=go&logoColor=white)](https://golang.org/) [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/) [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-v0.0.1--alpha-blue.svg)](https://github.com/eclypsa-ai/eclypsa-ai/releases) [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/) [![Go](https://img.shields.io/badge/Go-1.22+-00ADD8?style=flat&logo=go&logoColor=white)](https://golang.org/) [![Docker](https://img.shields.io/badge/Docker-Config%20Included-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/) [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [Architecture](#-system-architecture) • [Quick Start](#-quick-start) • [Docker Deployment](#-docker-deployment) • [Plugin Development](#-developing-plugins) • [Contributing](#-contributing)
 
@@ -30,7 +30,7 @@ Designed to operate seamlessly on-premises with local models (**Ollama / Llama 3
 - 🔌 **Dynamic Plugin Architecture:** Hot-swappable, isolated plugin loader allowing easy extension with custom security skills and tools.
 - 🔒 **Privacy-First & Local LLM Native:** First-class support for offline local execution via Ollama (`llama3`, `mistral`, etc.) without telemetry leaking.
 - 🌐 **Embedded Control Center & REST API:** Native HTTP/REST API gateway and lightweight web dashboard for real-time task monitoring and telemetry.
-- 🐳 **Multi-Stage Containerized Architecture:** Docker Compose setup provisioning both the core platform and an isolated local LLM environment out of the box.
+- 🐳 **Multi-Stage Containerized Architecture:** Dockerfile and Docker Compose configuration provisioning both the core platform and an isolated local LLM environment out of the box.
 
 ---
 
@@ -39,13 +39,13 @@ Designed to operate seamlessly on-premises with local models (**Ollama / Llama 3
 ```mermaid
 flowchart TD
     A[ECLYPSA Control Center<br/>Web Dashboard / CLI] -->|REST / CLI| B[ECLYPSA Core Engine]
-    
+
     subgraph Core Engine Subsystem
         B --> C[API Gateway]
         B --> D[ReAct Agent Loop]
         B --> E[Config / Env Manager]
     end
-    
+
     D --> F[Agent / Plugin Bridge]
     F --> G[Security Skills & Plugins<br/>Go Native Engine / Python]
     F --> H[Universal LLM Backends<br/>Ollama / OpenAI / Groq]
@@ -89,32 +89,56 @@ eclypsa-ai/
 ```
 ## 🚀 Quick Start
 ### Prerequisites
- * **Python 3.11+**
- * **Go 1.22+** (Optional, for building native engines locally)
+ * **Python 3.11+** (required)
+ * **Go 1.22+** (required to compile the native recon engine locally via `make build-go`)
+ * **GNU Make** (optional, but recommended — used by `make build-go`, `make test`)
  * **Ollama** (Recommended for local model inference)
 ### Local Installation
  1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/eclypsa-ai/eclypsa-ai.git](https://github.com/eclypsa-ai/eclypsa-ai.git)
+   git clone https://github.com/mkfih3r/eclypsa-ai.git
    cd eclypsa-ai
-   
+
    ```
- 2. **Run automated setup:**
+ 2. **Run automated setup** (creates `.venv`, installs `requirements.txt`):
    ```bash
    chmod +x scripts/setup.sh
    ./scripts/setup.sh
-   
+
    ```
- 3. **Compile the Go engine module:**
+   The setup script verifies the Python and Go versions and exits non-zero if
+   Python is below 3.11 or Go is below 1.22. For a Python-only environment
+   without a Go toolchain, run `ECLYPSA_SKIP_GO_CHECK=1 ./scripts/setup.sh`.
+ 3. **Install Python dependencies manually** (equivalent to what setup does):
+   ```bash
+   python -m pip install -r requirements.txt
+
+   ```
+ 4. **Compile the Go engine module** (produces `bin/recon`):
    ```bash
    make build-go
-   
+
    ```
- 4. **Verify environment via test suite:**
+   `make build-go` runs `go build -o bin/recon engine/recon.go` and creates
+   `bin/` automatically. `make build` currently performs the same Go build.
+ 5. **Verify environment via test suite:**
    ```bash
    make test
-   
+
    ```
+### Build Targets
+| Target | Behaviour |
+| :--- | :--- |
+| `make build-go` | Compiles `engine/recon.go` into the canonical runtime binary `bin/recon`. Fails with a non-zero exit code if the Go build fails. |
+| `make build` | Builds all core binaries. Currently delegates to `build-go` (the Go recon engine is the only binary target). |
+| `make test` | Runs **both** unit test suites (`tests/` and `modules/tests/`) in one aggregated recipe. Both suites always execute, even if the first fails; the target exits non-zero if either suite fails. |
+| `make verify-test-aggregation` | Self-check proving the `make test` aggregation semantics (core-fails, modules-fails, both-pass) using local fake interpreters. No network, no dependencies. |
+| `make setup` | Runs `scripts/setup.sh`. |
+| `make clean` | Removes `bin/`, `.venv/`, build artifacts and `__pycache__` directories. |
+
+The Go recon engine is always resolved from the project source location
+(`bin/recon` relative to the repository root, see `core/paths.py`), never from
+the current working directory.
 ## 💻 Usage & CLI Interface
 ### Running Autonomous Security Tasks
 Execute tasks using the local **Ollama** provider:
@@ -135,7 +159,7 @@ python -m api.server
 ```
 Navigate to http://localhost:8080 in your browser to access the **ECLYPSA Operational Dashboard**.
 ## 🐳 Docker Deployment
-The fastest way to deploy ECLYPSA AI along with a fully local Ollama LLM container is using docker-compose:
+Create the `Dockerfile`/`docker-compose.yml` configuration to deploy ECLYPSA AI along with a fully local Ollama LLM container:
 ```bash
 # Build and spin up containers
 docker-compose up --build -d
@@ -145,6 +169,11 @@ docker ps
 
 ```
 Access the dashboard at http://localhost:8080.
+
+> **Note:** The Docker configuration is provided in this repository but the
+> container build has not been validated as part of the current development
+> cycle. Treat the commands above as documented intent and verify them in your
+> own environment.
 ## 🔌 Developing Plugins
 Adding custom tools to ECLYPSA AI is straightforward. Create a new .py file in the plugins/ directory extending BasePlugin:
 ```python
@@ -170,15 +199,31 @@ class CustomScannerPlugin(BasePlugin):
 ```
 The AgentPluginBridge will automatically discover and register your plugin as an executable tool for the ReAct Agent on startup!
 ## 🧪 Testing
-Run the full unit test suite using unittest or the included Makefile:
+Two suites exist: `tests/` (core) and `modules/tests/` (analyzer/recon).
+Both run through the Makefile, and **test failures fail the target** — there is
+no failure suppression:
 ```bash
-# Using Makefile
+# Run both suites (both always execute; non-zero exit if either fails)
 make test
 
-# Direct Python invocation
-python -m unittest discover -s tests -p "test_*.py"
+# Run one suite at a time
+make test-core      # tests/
+make test-modules   # modules/tests/
+
+# Prove the aggregation semantics (core-fails / modules-fails / both-pass)
+make verify-test-aggregation
+
+# Direct Python invocation (from the repository root)
+python -m unittest discover -s tests -t . -p "test_*.py"
+python -m unittest discover -s modules/tests -t . -p "test_*.py"
 
 ```
+
+> **Note:** `tests/test_config.py` and `tests/test_engine.py` require the
+> `PyYAML` dependency from `requirements.txt`. Install dependencies first:
+> `python -m pip install -r requirements.txt`. Without it those two modules
+> error with `ModuleNotFoundError: No module named 'yaml'` and `make test`
+> exits non-zero — this is intended, not hidden.
 ## 🤝 Contributing
 Contributions are welcome! Please follow these steps:
  1. Fork the repository.
